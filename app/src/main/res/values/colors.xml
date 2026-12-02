@@ -1,0 +1,25 @@
+<resources>
+    <!-- Brand Healthcare Teal/Indigo -->
+    <color name="brand_primary">#0284C7</color>
+    <color name="brand_primary_dark">#0369A1</color>
+    <color name="brand_primary_light">#E0F2FE</color>
+
+    <!-- Navy / Slate Primary Text -->
+    <color name="slate_900">#0F172A</color>
+    <color name="slate_800">#1E293B</color>
+    <color name="slate_700">#334155</color>
+    <color name="slate_500">#64748B</color>
+    <color name="slate_100">#F1F5F9</color>
+    <color name="slate_50">#F8FAFC</color>
+
+    <!-- Triage Status Tiers -->
+    <color name="tier1_emerald">#059669</color>
+    <color name="tier1_emerald_light">#D1FAE5</color>
+    <color name="tier2_amber">#D97706</color>
+    <color name="tier2_amber_light">#FEF3C7</color>
+    <color name="tier3_rose">#DC2626</color>
+    <color name="tier3_rose_light">#FEE2E2</color>
+
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>

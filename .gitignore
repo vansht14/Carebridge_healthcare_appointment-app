@@ -1,0 +1,29 @@
+# Gradle & Build outputs
+.gradle/
+build/
+app/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local configuration (SDK path, signing keys)
+local.properties
+*.jks
+*.keystore
+
+# Android Studio / IntelliJ IDEA user-specific files
+.idea/caches/
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/deploymentTargetSelector.xml
+.idea/*.iml
+*.iml
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

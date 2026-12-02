@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.CareBridge" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/slate_900</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

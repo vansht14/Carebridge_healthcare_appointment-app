@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">CareBridge</string>
+    <string name="channel_medications_name">Medication Reminders</string>
+    <string name="channel_medications_desc">Alerts for upcoming and scheduled post-discharge doses</string>
+    <string name="channel_triage_name">Triage &amp; Escalation Alerts</string>
+    <string name="channel_triage_desc">Urgent patient escalation and high-priority symptoms alerts</string>
+    <string name="channel_caregiver_name">Caregiver Sync</string>
+    <string name="channel_caregiver_desc">Notifications sent to patient and caregiver on recovery milestones</string>
+</resources>
