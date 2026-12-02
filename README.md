@@ -85,13 +85,12 @@ app/src/main/
 
 1. Clone the repository:
    ```bash
-   git clone <your-repo-url>
-   cd crebridge
+   git clone https://github.com/vansht14/Carebridge_healthcare_appointment-app.git
+   cd Carebridge_healthcare_appointment-app
    ```
-2. Open the project folder in **Android Studio** (or build via Gradle CLI).
-3. Ensure an Android SDK (API 34) is configured (Android Studio will generate `local.properties` automatically).
-4. Build and run on an emulator or physical Android device (Android 8.0+ / API 26+):
-   ```bash
-   ./gradlew assembleDebug
+2. Open the cloned folder in **Android Studio** (**File > Open...**). Android Studio will sync Gradle and generate `local.properties` for your Android SDK (API 34) automatically.
+3. Select an Android emulator or physical device (Android 8.0+ / API 26+) and click **Run** (`Shift + F10`).
+4. Or build a debug APK from Windows PowerShell using the included wrapper:
+   ```powershell
+   .\gradlew.bat assembleDebug
    ```
-   *(On Windows PowerShell: `.\gradlew.bat assembleDebug`)*
