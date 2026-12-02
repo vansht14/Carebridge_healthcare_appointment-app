@@ -1,50 +1,61 @@
 # CareBridge — Post-Discharge Triage & Recovery Platform
 
-**CareBridge** is a native Android application built with **Kotlin**, **Jetpack Compose (Material 3)**, **SQLite**, **AlarmManager**, and **Google ML Kit Vision OCR**. It helps post-surgical patients manage medications, track recovery milestones, scan paper discharge instructions, triage symptoms across a 3-tier clinical escalation model, and export **HL7 FHIR R4** recovery reports.
+**CareBridge** is a native Android application built with **Kotlin**, **Jetpack Compose (Material 3)**, **SQLite**, **AlarmManager**, and **Google ML Kit On-Device Text Recognition**. It helps post-surgical patients manage medications, scan paper discharge summaries, schedule hospital follow-up visits, triage symptoms across a 3-tier clinical escalation workflow, and export **HL7 FHIR R4** recovery reports.
 
 ---
 
-## Features
+## System Architecture
+
+```mermaid
+flowchart TD
+    App["CareBridgeApplication<br/>(Registers Notification Channels)"] --> Main["MainActivity<br/>(Requests POST_NOTIFICATIONS & Hosts UI)"]
+    Main --> Root["CareBridgeSingleAppRoot + SingleCareBridgeViewModel"]
+    Root --> DB["CareBridgeDatabase<br/>(SQLiteOpenHelper - 7 Tables)"]
+    Root --> OCR["CareBridgeDocumentScanner<br/>(Google ML Kit Text Recognition)"]
+    Root --> FHIR["CareBridgeFhirSync<br/>(HL7 FHIR R4 JSON Bundle Builder)"]
+    Root --> Alarm["CareBridgeAlarmScheduler<br/>(AlarmManager Exact Alarms & Snooze)"]
+    Root --> Notif["CareBridgeNotificationHelper<br/>(Med, Triage & Caregiver Channels)"]
+    Alarm --> ReminderRx["MedicationReminderReceiver"]
+    ReminderRx --> ActionRx["MedicationActionReceiver<br/>(Taken / Snooze 10m)"]
+    ActionRx --> DB
+    BootRx["BootReceiver<br/>(Restores Alarms on Reboot)"] --> DB
+    BootRx --> Alarm
+```
+
+---
+
+## Key Features
 
 ### 1. Recovery Dashboard (`Today`)
-- **Post-Discharge Tracking:** Displays active patient recovery progress, days post-discharge, and adherence status.
-- **Medication Schedule & Dose Logging:** Interactive checkboxes for scheduled doses and as-needed (PRN) medications backed by SQLite persistence.
-- **Paracetamol Safety Guard:** Checks recent logged doses and warns if a new dose is logged within the 6-hour interval window.
-- **Urgent Escalation Banner & Hotline:** Surfaces active Tier 3 alerts across the dashboard and provides one-touch surgical hotline dialing (`ACTION_DIAL`).
-- **Diagnostics & Reliability:** Built-in settings dialog for testing notifications, requesting battery optimization exemption, configuring exact alarms, and resetting the local SQLite database.
+- **Active Patient Header & Multi-Patient Quick Actions:** Displays the active patient (`Eleanor Vance` by default), recovery pathway, days post-discharge, plus **Add Patient** and **Patients** switcher buttons.
+- **Medication Schedule & Dose Logging:** Interactive scheduled dose checklist and as-needed (PRN) dose logging backed by SQLite persistence.
+- **Paracetamol 6-Hour Safety Guard:** Checks recent logged Paracetamol doses and shows a confirmation warning if another dose is logged within 6 hours.
+- **Active Escalation Banner & Hotline:** Surfaces unresolved Tier 3 triage alerts at the top of the screen with **Call Hotline Now** (`ACTION_DIAL`) and **Mark Resolved** actions.
+- **Diagnostics & Reliability Tools:** Test notifications (**Test Med Alarm** / **Med Reminder** / **Tier 3 Alert**), battery optimization exemption, exact alarm settings, hotline editing, and **Reset SQLite to Defaults**.
 
 ### 2. Medication Entry & Discharge OCR (`Add`)
-- **Manual Medication Builder:** Add or edit scheduled or PRN medications with custom dosages, instructions, and reminder times.
-- **Google ML Kit On-Device OCR:** Capture a photo via camera or pick an image from the gallery (`CareBridgeDocumentScanner`) to extract raw discharge text and parse medications directly into the recovery plan, with a preloaded surgical discharge summary template for quick testing.
+- **Manual Add / Edit Form:** Add or update scheduled or as-needed medications with dosage, instructions, and custom reminder times.
+- **Scan Discharge Paper (Google ML Kit OCR):** Capture a photo via **Camera** or pick an image from **Gallery** (`CareBridgeDocumentScanner`), extract medication entries automatically, and tap **Add all to my medicines** to save them to SQLite and schedule reminders.
 
 ### 3. Hospital Follow-Up Scheduling (`Appointments`)
-- **Appointment Management:** Schedule, reschedule, and cancel follow-up visits with department, visit type, location, preparation notes, and transport assistance flags.
-- **Filter Views:** Switch between `Upcoming`, `Past`, and `All` appointments.
+- **Schedule, Reschedule & Cancel:** Manage clinic visits with doctor name, department, visit type, date/time, location, preparation notes, and transport assistance flags.
+- **Filter Tabs:** Filter visits by `Upcoming`, `Past`, and `All`.
 
 ### 4. Rule-Based Symptom Triage (`Triage`)
 - **3 Clinical Assessment Categories:**
   - *Surgical Incision & Drainage*
   - *Temperature & Chills*
   - *Pain Level & Medication Response*
-- **3-Tier Escalation Model:**
-  - **Tier 1 (Normal Recovery):** Self-care guidance logged to the audit trail.
-  - **Tier 2 (Monitor at Home):** Home observation advice and system notification prompt.
-  - **Tier 3 (Seek Urgent Care):** High-priority notification alert, active escalation banner, and automated caregiver alert dispatch.
+- **3-Tier Escalation Engine:**
+  - **Tier 1 (Normal Recovery):** Self-care guidance logged to SQLite.
+  - **Tier 2 (Monitor at Home):** Home observation instructions + triage notification.
+  - **Tier 3 (Seek Urgent Care):** High-priority triage notification, active dashboard escalation banner, and automated caregiver alert dispatch.
 
-### 5. Care Team, Multi-Patient & FHIR Export (`Care Team`)
-- **Multi-Patient Directory:** Register new patient profiles and switch the active patient.
-- **Caregiver & Hospital Contacts:** Add, edit, call, and manage primary caregivers and hospital/clinic contacts.
-- **Dose History Audit Log:** Chronological dose log grouped by date.
-- **HL7 FHIR R4 Export:** Generates a standards-compliant HL7 FHIR R4 JSON Transaction Bundle (`Patient`, `CarePlan`, `MedicationRequest`, and LOINC/SNOMED-coded `Observation` resources) with one-tap clipboard copy.
-
----
-
-## Background Alarms & Notifications
-
-CareBridge registers three notification channels via `CareBridgeNotificationHelper`:
-- **`carebridge_channel_medications` (High Importance):** Exact medication reminders via `AlarmManager` (`CareBridgeAlarmScheduler` + `MedicationReminderReceiver`) with **Taken** and **Snooze 10m** notification actions (`MedicationActionReceiver`), plus automatic alarm restoration after reboot (`BootReceiver`).
-- **`carebridge_channel_triage_escalation` (High Importance):** Urgent surgical escalation alerts for Tier 2 and Tier 3 triage outcomes.
-- **`carebridge_channel_caregiver` (Default Importance):** Confirmation alerts when primary caregivers are notified.
+### 5. Care Team, Dose Audit & HL7 FHIR R4 Export (`Care Team`)
+- **Patients Directory:** Register new patients and switch active profiles.
+- **Caregivers & Hospital Contacts:** Add, edit, delete, and call primary caregivers and hospital/clinic contacts.
+- **Dose History Audit Log:** Chronological dose history grouped by date.
+- **Export Report for Hospital:** Generates an **HL7 FHIR R4** JSON Transaction Bundle (`Patient`, `CarePlan`, `MedicationRequest`, and LOINC/SNOMED-coded `Observation` resources) with one-tap **Copy** to clipboard.
 
 ---
 
@@ -55,19 +66,28 @@ app/src/main/
 ├── AndroidManifest.xml
 └── java/com/carebridge/app/
     ├── CareBridgeApplication.kt            # Application startup & notification channel registration
-    ├── MainActivity.kt                     # Single-activity Compose entry point & POST_NOTIFICATIONS permission
-    ├── CareBridgeSingleAppRoot.kt          # Models, ViewModel, Compose navigation & all 5 feature screens
+    ├── MainActivity.kt                     # Single-activity Compose entry point & runtime notification permission
+    ├── CareBridgeSingleAppRoot.kt          # Data models, ViewModel, Compose navigation & all 5 screens
     ├── data/
-    │   ├── CareBridgeDatabase.kt           # SQLiteOpenHelper persistence (patients, meds, doses, triage, appointments, contacts)
-    │   ├── CareBridgeDocumentScanner.kt    # Google ML Kit Text Recognition & discharge medication parser
+    │   ├── CareBridgeDatabase.kt           # SQLiteOpenHelper persistence across 7 tables
+    │   ├── CareBridgeDocumentScanner.kt    # Google ML Kit Vision OCR & discharge text parser
     │   └── CareBridgeFhirSync.kt           # HL7 FHIR R4 JSON Transaction Bundle serializer
     └── notifications/
-        ├── CareBridgeNotificationHelper.kt # Notification channels & medication/triage/caregiver builders
-        ├── CareBridgeAlarmScheduler.kt     # Exact daily & snooze AlarmManager scheduling
-        ├── MedicationReminderReceiver.kt   # BroadcastReceiver displaying reminders with Taken/Snooze actions
-        ├── MedicationActionReceiver.kt     # BroadcastReceiver handling Taken/Snooze from notifications
-        └── BootReceiver.kt                 # Restores scheduled alarms on BOOT_COMPLETED / package replace
+        ├── CareBridgeNotificationHelper.kt # 3 notification channels + Med/Triage/Caregiver builders
+        ├── CareBridgeAlarmScheduler.kt     # Exact daily & 10-minute snooze AlarmManager scheduler
+        ├── MedicationReminderReceiver.kt   # Displays reminder notifications with Taken / Snooze 10m buttons
+        ├── MedicationActionReceiver.kt     # Logs dose or schedules snooze directly from notification actions
+        └── BootReceiver.kt                 # Re-schedules active medication alarms after device reboot
 ```
+
+### SQLite Database Tables (`CareBridgeDatabase.kt`)
+`medications` · `dose_logs` · `triage_logs` · `sync_events` · `contacts` · `appointments` · `patients`
+
+### Pre-Loaded Sample Baseline
+- **Patient:** Eleanor Vance (Age 46, `PT-84920`, *Post-Appendectomy Recovery*)
+- **Primary Caregiver:** Marcus Vance (Spouse, `(555) 234-5678`)
+- **Medications:** Amoxicillin `500 mg` (`08:00 AM`, `08:00 PM`), Paracetamol `650 mg` (PRN pain, 6h safety guard), Ondansetron `4 mg` (PRN nausea)
+- **Follow-Up Visit:** Dr. Sarah Jenkins, MD, FACS — Metropolitan Surgical Associates (Suite 402)
 
 ---
 
@@ -75,22 +95,45 @@ app/src/main/
 
 - **Language:** Kotlin `2.0.21`
 - **UI:** Jetpack Compose BOM `2024.05.00` (Material 3)
-- **Android Gradle Plugin:** `8.7.3` | **Gradle Wrapper:** `8.12`
-- **SDK:** `compileSdk 34` | `targetSdk 34` | `minSdk 26` | **Java:** `17`
-- **OCR:** `com.google.mlkit:text-recognition:16.0.0`
+- **Build Tools:** Android Gradle Plugin `8.7.3` · Gradle Wrapper `8.12` (`gradlew` & `gradlew.bat`)
+- **Android SDK:** `compileSdk 34` · `targetSdk 34` · `minSdk 26` · **Java:** `17`
+- **On-Device OCR:** `com.google.mlkit:text-recognition:16.0.0`
 
 ---
 
-## Getting Started
+## How to Build & Run
 
+### Option A: Android Studio (Recommended — Windows, macOS, or Linux)
 1. Clone the repository:
    ```bash
    git clone https://github.com/vansht14/Carebridge_healthcare_appointment-app.git
    cd Carebridge_healthcare_appointment-app
    ```
-2. Open the cloned folder in **Android Studio** (**File > Open...**). Android Studio will sync Gradle and generate `local.properties` for your Android SDK (API 34) automatically.
-3. Select an Android emulator or physical device (Android 8.0+ / API 26+) and click **Run** (`Shift + F10`).
-4. Or build a debug APK from Windows PowerShell using the included wrapper:
-   ```powershell
-   .\gradlew.bat assembleDebug
-   ```
+2. Open **Android Studio** -> **File > Open...** -> select the cloned `Carebridge_healthcare_appointment-app` folder.
+3. Wait for Gradle sync to finish (Android Studio generates `local.properties` automatically for your Android SDK).
+4. Select an Android emulator or physical device (Android 8.0 / API 26+) and click **Run** (`Shift + F10`).
+
+### Option B: Command Line (Gradle Wrapper)
+- **Windows (PowerShell):**
+  ```powershell
+  .\gradlew.bat assembleDebug
+  .\gradlew.bat installDebug   # Installs on a connected device/emulator
+  ```
+- **macOS / Linux:**
+  ```bash
+  ./gradlew assembleDebug
+  ./gradlew installDebug       # Installs on a connected device/emulator
+  ```
+*(Note: CLI builds require `ANDROID_HOME` set or a `local.properties` file with `sdk.dir=...`. Opening once in Android Studio creates `local.properties` automatically.)*
+
+---
+
+## Quick Evaluation Walkthrough (Testing Every Feature)
+
+1. **Launch & Permissions:** Grant notification permission when prompted on Android 13+. On **Today**, verify the patient card (`Eleanor Vance`), scheduled doses, and PRN medications.
+2. **Dose Logging & Safety Check:** Mark a scheduled dose as taken, then tap Paracetamol twice to observe the **6-Hour Interval Warning** dialog.
+3. **Add Medication & OCR (`Add` tab):** Add a custom medicine with reminder times, or tap **Camera** / **Gallery** under *Scan discharge paper* to run Google ML Kit text recognition and import extracted medicines.
+4. **Appointments (`Appointments` tab):** Schedule, reschedule, or cancel a hospital visit and toggle between `Upcoming`, `Past`, and `All`.
+5. **3-Tier Triage & Urgent Alerts (`Triage` tab):** Select a symptom category (e.g., *Temperature & Chills*) and pick the severe option (`101.5°F or higher`) to trigger a **Tier 3** alert notification, caregiver dispatch banner, and red dashboard escalation card (**Call Hotline Now** / **Mark Resolved**).
+6. **Care Team & HL7 FHIR R4 Export (`Care Team` tab):** Switch or register patients, manage caregiver/hospital contacts, inspect **Dose history**, and tap **Export report for hospital** to view and copy the HL7 FHIR R4 JSON bundle.
+7. **Reset Baseline:** Open **Settings & Diagnostics** (from the settings icon on **Today**) to fire test notifications (**Med Reminder** / **Tier 3 Alert**) or tap **Reset SQLite to Defaults** to restore clean sample data.
