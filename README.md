@@ -91,13 +91,35 @@ app/src/main/
 
 ---
 
-## Tech Stack & Requirements
+## Languages, Frameworks & Technologies Used
 
-- **Language:** Kotlin `2.0.21`
-- **UI:** Jetpack Compose BOM `2024.05.00` (Material 3)
-- **Build Tools:** Android Gradle Plugin `8.7.3` · Gradle Wrapper `8.12` (`gradlew` & `gradlew.bat`)
-- **Android SDK:** `compileSdk 34` · `targetSdk 34` · `minSdk 26` · **Java:** `17`
-- **On-Device OCR:** `com.google.mlkit:text-recognition:16.0.0`
+### Languages & Data Formats
+- **Kotlin (`2.0.21`):** Primary language for UI, ViewModel, SQLite database layer, BroadcastReceivers, OCR parsing, and FHIR bundle generation.
+- **Kotlin DSL (`.kts`):** Gradle build scripts (`build.gradle.kts`, `app/build.gradle.kts`, `settings.gradle.kts`).
+- **SQL (SQLite):** Relational schema definition, CRUD queries, and migrations in `CareBridgeDatabase.kt`.
+- **XML:** `AndroidManifest.xml`, vector drawables, adaptive launcher icons, themes, colors, and string resources (`app/src/main/res/`).
+- **JSON (`org.json`):** Standards-compliant HL7 FHIR R4 Transaction Bundle serialization in `CareBridgeFhirSync.kt`.
+- **Shell / Batch:** Cross-platform Gradle Wrapper scripts (`gradlew` for Bash/macOS/Linux and `gradlew.bat` for Windows).
+
+### UI Frameworks & Jetpack Libraries
+- **Jetpack Compose (BOM `2024.05.00`):** Declarative UI toolkit powering all 5 screens and modal sheets/dialogs.
+- **Material Design 3 & Material Icons Extended:** `androidx.compose.material3` and `material-icons-extended`.
+- **AndroidX Core KTX (`1.13.1`) & Activity Compose (`1.9.0`):** `ComponentActivity.setContent` and `ActivityResultContracts` (permissions, camera, gallery).
+- **AndroidX Lifecycle & ViewModel (`2.7.0`):** `AndroidViewModel`, `lifecycle-viewmodel-compose`, and Compose state management.
+- **Kotlin Coroutines:** Asynchronous state updates via `rememberCoroutineScope`.
+
+### On-Device ML, Persistence, System APIs & Standards
+- **Google ML Kit Vision Text Recognition (`16.0.0`):** `com.google.mlkit:text-recognition` for on-device optical character recognition of paper discharge instructions.
+- **SQLite (`SQLiteOpenHelper` / `SQLiteDatabase`):** Offline-first local database across 7 tables.
+- **Android `AlarmManager` & `BroadcastReceiver`:** Exact medication reminders, 10-minute snooze alarms, notification quick actions, and `BOOT_COMPLETED` alarm recovery.
+- **Android Notification Channels (`NotificationManagerCompat`):** High- and default-priority channels for medication reminders, Tier 2/Tier 3 triage escalations, and caregiver alerts.
+- **Android System Intents & Power APIs:** Phone dialer (`ACTION_DIAL`), battery optimization exemption (`PowerManager` / `Settings`), and exact alarm settings.
+- **Healthcare Interoperability Standards:** **HL7 FHIR R4** (`Patient`, `CarePlan`, `MedicationRequest`, `Observation`), **LOINC**, **SNOMED CT**, and **RxNorm** coding.
+
+### Build Toolchain & SDK Requirements
+- **Android Gradle Plugin (AGP):** `8.7.3` · **Gradle Wrapper:** `8.12`
+- **Android SDK:** `compileSdk 34` · `targetSdk 34` · `minSdk 26` (Android 8.0+)
+- **Java / JVM:** Source & Target `17` (Gradle Daemon toolchain `21`)
 
 ---
 
